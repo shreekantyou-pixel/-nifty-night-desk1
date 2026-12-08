@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="hi-IN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Nifty Night Desk">
+<title>Nifty Night Desk</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #0a0a0a; color: #d4d4d4; font-family: "Courier New", Courier, monospace; font-size: 14px; line-height: 1.4; -webkit-tap-highlight-color: transparent; }
+  body { padding-bottom: 70px; }
+  a { color: #39ff14; text-decoration: none; }
+  .container { max-width: 480px; margin: 0 auto; padding: 8px; }
+  header { background: #111; border: 1px solid #222; border-radius: 8px; padding: 10px; margin-bottom: 8px; text-align: center; }
+  .app-title { color: #00ff41; font-size: 16px; font-weight: bold; letter-spacing: 2px; margin: 0 0 6px 0; }
+  .app-sub { color: #888; font-size: 11px; margin: 0; }
+  .status-bar { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; justify-content: center; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #555; }
+  .dot.live { background: #00ff41; box-shadow: 0 0 6px #00ff41; }
+  .dot.stale { background: #ff3b30; box-shadow: 0 0 6px #ff3b30; }
+  .dot.off { background: #888; }
+  .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-bottom: 8px; border-bottom: 1px solid #222; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: 0 0 auto; background: #111; border: 1px solid #222; color: #aaa; padding: 8px 6px; font-size: 11px; text-align: center; border-radius: 6px 6px 0 0; cursor: pointer; user-select: none; white-space: nowrap; }
+  .tab.active { background: #00ff41; color: #000; border-color: #00ff41; font-weight: bold; }
+  .tab-panel { display: none; border: 1px solid #222; border-top: none; border-radius: 0 0 8px 8px; padding: 10px; background: #0f0f0f; }
+  .tab-panel.active { display: block; }
+  h2 { font-size: 13px; color: #00ff41; margin: 0 0 8px 0; border-bottom: 1px solid #222; padding-bottom: 4px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .card { background: #111; border: 1px solid #222; border-radius: 6px; padding: 8px; margin-bottom: 8px; }
+  .card-title { font-size: 11px; color: #888; margin-bottom: 6px; text-transform: uppercase; }
+  .big { font-size: 20px; color: #fff; font-weight: bold; }
+  .small { font-size: 11px; color: #aaa; }
+  .row { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0; }
+  .label { color: #aaa; font-size: 11px; }
+  .val { color: #fff; font-size: 11px; text-align: right; }
+  input, select, textarea { background: #000; border: 1px solid #333; color: #00ff41; border-radius: 4px; padding: 6px; font-family: inherit; font-size: 13px; width: 100%; }
+  input::placeholder { color: #444; }
+  button { background: #00ff41; color: #000; border: none; border-radius: 4px; padding: 8px 12px; font-family: inherit; font-weight: bold; font-size: 13px; cursor: pointer; width: 100%; }
+  button.secondary { background: #1a1a1a; color: #00ff41; border: 1px solid #00ff41; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; background: #222; color: #666; border-color: #444; }
+  .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; }
+  .badge.up { background: #00ff41; color: #000; }
+  .badge.down { background: #ff3b30; color: #fff; }
+  .badge.range { background: #ffb700; color: #000; }
+  .badge.notrade { background: #555; color: #aaa; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { padding: 6px 0; border-bottom: 1px solid #1a1a1a; font-size: 12px; }
+  li.warn { color: #ffb700; }
+  li.err { color: #ff3b30; }
+  li.ok { color: #00ff41; }
+  .manual { border: 1px solid #ff3b30; background: #1a0a0a; padding: 10px; border-radius: 6px; margin: 8px 0; }
+  .manual-title { color: #ff3b30; font-size: 11px; margin-bottom: 6px; }
+  .footer { text-align: center; padding: 12px; font-size: 11px; color: #666; border-top: 1px solid #222; margin-top: 8px; }
+  .last-updated { font-size: 11px; color: #888; text-align: right; margin-top: 6px; }
+  .last-updated.stale { color: #ff3b30; }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <p class="app-title">NIFTY NIGHT DESK</p>
+    <p class="app-sub">Calculator only · Signals nahi order · Nishulk</p>
+    <div class="status-bar">
+      <div class="dot" id="statusDot"></div>
+      <span id="statusText">Offline</span>
+      <span class="last-updated" id="lastUpdated">--:--:--</span>
+    </div>
+    <div class="row" style="margin-top:6px;">
+      <span class="label">Spot</span><span class="val" id="spotView">--</span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('radar')" id="tabRadar">Radar</div>
+    <div class="tab" onclick="switchTab('plan')" id="tabPlan">Plan</div>
+    <div class="tab" onclick="switchTab('strike')" id="tabStrike">Strike Planner</div>
+    <div class="tab" onclick="switchTab('risk')" id="tabRisk">Risk</div>
+    <div class="tab" onclick="switchTab('log')" id="tabLog">Trade Log</div>
+    <div class="tab" onclick="switchTab('notes')" id="tabNotes">News Notes</div>
+  </div>
+
+  <!-- Radar -->
+  <div class="tab-panel active" id="panelRadar">
+    <h2>Radar — Bhav aur Bhavishya</h2>
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">Trend</div>
+        <div class="big badge range" id="radarTrend">--</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Quality</div>
+        <div class="big" id="radarQuality">--</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Delta</div>
+        <div class="big" id="radarDelta">--</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Close</div>
+        <div class="big" id="radarClose">--</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Channel (Upper / Lower)</div>
+      <div class="row"><span class="label">Upper</span><span class="val" id="radarUpper">--</span></div>
+      <div class="row"><span class="label">Lower</span><span class="val" id="radarLower">--</span></div>
+    </div>
+  </div>
+
+  <!-- Plan -->
+  <div class="tab-panel" id="panelPlan">
+    <h2>Plan — VIX aur Levels</h2>
+    <div class="card">
+      <div class="row"><span class="label">Spot (Nifty)</span><span class="val" id="planSpot">--</span></div>
+      <div class="row"><span class="label">Option LTP</span><span class="val" id="planOpt">--</span></div>
+      <div class="row"><span class="label">Quote updated</span><span class="val" id="planQuoteTime">--</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Levels from /state</div>
+      <div class="row"><span class="label">POC Up</span><span class="val" id="planPocUp">--</span></div>
+      <div class="row"><span class="label">POC Dn</span><span class="val" id="planPocDn">--</span></div>
+    </div>
+  </div>
+
+  <!-- Strike Planner -->
+  <div class="tab-panel" id="panelStrike">
+    <h2>Strike Planner — CE/PE Calculator</h2>
+    <div id="strikeManual" class="manual hide">
+      <div class="manual-title">Backend pohch nahi — manual bharo</div>
+      <div class="row"><span class="label">Trend</span><input id="mTrend" placeholder="UP/DOWN/RANGE"></div>
+      <div class="row"><span class="label">Quality</span><input id="mQuality" type="number" placeholder="0-100"></div>
+      <div class="row"><span class="label">Delta</span><input id="mDelta" placeholder="BUY/SELL"></div>
+      <div class="row"><span class="label">Upper</span><input id="mUpper" type="number"></div>
+      <div class="row"><span class="label">Lower</span><input id="mLower" type="number"></div>
+      <div class="row"><span class="label">Close</span><input id="mClose" type="number"></div>
+      <div class="row"><span class="label">Spot</span><input id="mSpot" type="number"></div>
+      <div class="row"><span class="label">Premium</span><input id="mPremium" type="number"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Auto-filled se /state</div>
+      <div class="row"><span class="label">Trend</span><span class="val" id="sTrendDisplay">--</span></div>
+      <div class="row"><span class="label">Quality</span><span class="val" id="sQualityDisplay">--</span></div>
+      <div class="row"><span class="label">Delta</span><span class="val" id="sDeltaDisplay">--</span></div>
+      <div class="row"><span class="label">Upper</span><span class="val" id="sUpperDisplay">--</span></div>
+      <div class="row"><span class="label">Lower</span><span class="val" id="sLowerDisplay">--</span></div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">Strike (aap type karein)</div>
+        <input type="number" id="strikeInput" placeholder="Strike">
+      </div>
+      <div class="card">
+        <div class="card-title">Premium</div>
+        <input type="number" id="premiumInput" placeholder="Premium">
+      </div>
+      <div class="card">
+        <div class="card-title">Lot Size</div>
+        <input type="number" id="lotInput" value="25">
+      </div>
+      <div class="card">
+        <div class="card-title">SL %</div>
+        <input type="number" id="slInput" value="30">
+      </div>
+      <div class="card">
+        <div class="card-title">T1 %</div>
+        <input type="number" id="t1Input" value="40">
+      </div>
+      <div class="card">
+        <div class="card-title">T2 %</div>
+        <input type="number" id="t2Input" value="80">
+      </div>
+    </div>
+    <button onclick="computeStrike()">Calculate / Ganna Karein</button>
+    <button class="secondary notif-btn" id="notifBtn" onclick="toggleNotifications()">Notifications Off</button>
+    <div class="card" id="verdictCard">
+      <div class="card-title">Verdict</div>
+      <div class="big badge notrade" id="verdictView">NO TRADE</div>
+    </div>
+    <div class="grid">
+      <div class="card"><div class="card-title">Entry</div><div class="big" id="resEntry">--</div></div>
+      <div class="card"><div class="card-title">SL</div><div class="big" id="resSl">--</div></div>
+      <div class="card"><div class="card-title">T1</div><div class="big" id="resT1">--</div></div>
+      <div class="card"><div class="card-title">T2</div><div class="big" id="resT2">--</div></div>
+      <div class="card"><div class="card-title">R:R</div><div class="big" id="resRr">--</div></div>
+      <div class="card"><div class="card-title">Max Loss / Lot</div><div class="big" id="resLoss">--</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Warnings</div>
+      <ul id="warningsList"><li class="ok">Koi warning nahi.</li></ul>
+    </div>
+    <button class="secondary" onclick="logTrade()" id="logTradeBtn" style="width:auto;">Trade Log Mein Dalein</button>
+    <div class="last-updated">Auto-fill: /state se trend, quality, channel, delta aata hai.</div>
+  </div>
+
+  <!-- Risk -->
+  <div class="tab-panel" id="panelRisk">
+    <h2>Risk — Rishta Nahi, Raah</h2>
+    <div class="card">
+      <div class="row"><span class="label">Max single trade risk</span><span class="val" id="riskMaxLoss">--</span></div>
+      <div class="row"><span class="label">Capital per lot (approx)</span><span class="val" id="riskCapital">--</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Niyam</div>
+      <ul>
+        <li>Ek trade mein capital ka 2% se zyada risk na lein.</li>
+        <li>SL hit hone par trade exit karein — revenge trading na karein.</li>
+        <li>R:R kabhi 1.5 se neeche na lein.</li>
+        <li>Yeh sirf calculator hai, order placement nahi.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Trade Log -->
+  <div class="tab-panel" id="panelLog">
+    <h2>Trade Log — Dastaavej</h2>
+    <div id="tradeLogContainer"></div>
+    <div id="tradeLogEmpty">Koi trade log nahi.</div>
+  </div>
+
+  <!-- News Notes -->
+  <div class="tab-panel" id="panelNotes">
+    <h2>News Notes — Khata</h2>
+    <textarea id="notesText" rows="6" placeholder="Yeh apne notes yahan likhein..."></textarea>
+    <button onclick="saveNotes()">Save Karein</button>
+    <div class="last-updated" id="notesSaved">--</div>
+  </div>
+</div>
+
+<div class="footer">Calculator only, not investment advice. Signals and calculator only — no order placement.</div>
+
+<script>
+const WORKER_URL = "https://nifty-night-desk.shreekantyou-pixel.workers.dev";
+const STATE_URL = WORKER_URL + "/state";
+const QUOTE_URL = WORKER_URL + "/quote";
+const POLL_MS = 10000;
+
+let state = null;
+let quote = null;
+let lastUpdate = null;
+let timer = null;
+let manualMode = false;
+let notifEnabled = false;
+let lastSetupKey = null;
+
+function $(id){ return document.getElementById(id); }
+function setText(el, str){
+  if(!el) return;
+  str = str==null ? "" : String(str);
+  if(el.tagName==="INPUT"||el.tagName==="TEXTAREA") el.value = str;
+  else el.textContent = str;
+}
+function num(n){ if(n==null || !isFinite(n)) return "--"; return Number(n).toFixed(2); }
+function hhmmss(iso){
+  if(!iso) return "--:--:--";
+  try{ return new Date(iso).toLocaleTimeString("en-IN", {hour12:false, hour:"2-digit", minute:"2-digit", second:"2-digit", timeZone:"Asia/Kolkata"}); }
+  catch(e){ return "--:--:--"; }
+}
+
+function isMarketTime(){
+  const now = new Date();
+  const ist = new Date(now.toLocaleString("en-US", {timeZone:"Asia/Kolkata"}));
+  const day = ist.getDay();
+  const h = ist.getHours(), m = ist.getMinutes();
+  if(day===0 || day===6) return false;
+  const min = h*60 + m;
+  return min >= 9*60 && min <= 15*60+30;
+}
+
+function pageVisible(){ return !document.hidden; }
+function shouldPoll(){ return pageVisible() && isMarketTime(); }
+
+function startPoll(){
+  if(timer) clearInterval(timer);
+  timer = setInterval(()=>{ if(shouldPoll()) poll(); }, POLL_MS);
+  if(shouldPoll()) poll();
+}
+function stopPoll(){ if(timer){ clearInterval(timer); timer = null; } }
+
+document.addEventListener("visibilitychange", ()=>{
+  if(pageVisible() && isMarketTime()){ poll(); startPoll(); } else stopPoll();
+});
+
+async function fetchJson(url){
+  try{
+    const r = await fetch(url, {mode:"cors"});
+    if(!r.ok) return {ok:false};
+    return {ok:true, data:await r.json()};
+  }catch(e){ return {ok:false}; }
+}
+
+async function poll(){
+  const [st, qt] = await Promise.all([fetchJson(STATE_URL), fetchJson(QUOTE_URL)]);
+  if(st.ok && st.data && st.data.state) applyState(st.data.state); else setOffline();
+  if(qt.ok && qt.data) applyQuote(qt.data);
+}
+
+function applyState(s){
+  state = s;
+  lastUpdate = s.received_at || s.time;
+  manualMode = false;
+  $("strikeManual")?.classList.add("hide");
+
+  const stale = Date.now() - new Date(lastUpdate).getTime() > 60000;
+  const dot = $("statusDot"); const txt = $("statusText"); const lu = $("lastUpdated");
+  dot.className = stale ? "dot stale" : "dot live";
+  setText(txt, stale ? "Stale" : "Live");
+  setText(lu, hhmmss(lastUpdate));
+  lu.className = "last-updated" + (stale ? " stale" : "");
+
+  setText($("radarTrend"), (s.trend||"--").toUpperCase());
+  $("radarTrend").className = "big badge " + (s.trend==="UP"?"up": s.trend==="DOWN"?"down":"range");
+  setText($("radarQuality"), s.quality?? "--");
+  setText($("radarDelta"), s.delta||"--");
+  setText($("radarClose"), num(s.close));
+  setText($("radarUpper"), num(s.upper));
+  setText($("radarLower"), num(s.lower));
+  setText($("planPocUp"), num(s.poc_up));
+  setText($("planPocDn"), num(s.poc_dn));
+  setText($("sTrendDisplay"), s.trend||"--");
+  setText($("sQualityDisplay"), s.quality?? "--");
+  setText($("sDeltaDisplay"), s.delta||"--");
+  setText($("sUpperDisplay"), num(s.upper));
+  setText($("sLowerDisplay"), num(s.lower));
+  checkNewSetup(s);
+}
+
+function applyQuote(q){
+  quote = q;
+  const data = q.data || q;
+  let niftyLtp = null, optLtp = null;
+  if(Array.isArray(data)){
+    for(const item of data){
+      const t = String(item.symboltoken || item.token || "");
+      if(t === "26000") niftyLtp = item.ltp;
+      else optLtp = item.ltp;
+    }
+  }
+  setText($("spotView"), num(niftyLtp));
+  setText($("planSpot"), num(niftyLtp));
+  setText($("planOpt"), num(optLtp));
+  setText($("planQuoteTime"), hhmmss(q.fetched_at || new Date().toISOString()));
+  if(optLtp && !$("premiumInput").value) setText($("premiumInput"), num(optLtp));
+}
+
+function setOffline(){
+  manualMode = true;
+  $("statusDot").className = "dot off";
+  setText($("statusText"), "Offline — Manual");
+  setText($("lastUpdated"), "--:--:--");
+  $("strikeManual")?.classList.remove("hide");
+}
+
+// ---------- Strike Planner ----------
+function getInputs(){
+  return {
+    strike: parseFloat($("strikeInput").value) || 0,
+    premium: parseFloat($("premiumInput").value) || 0,
+    lotSize: parseFloat($("lotInput").value) || 25,
+    slPct: parseFloat($("slInput").value) || 30,
+    t1Pct: parseFloat($("t1Input").value) || 40,
+    t2Pct: parseFloat($("t2Input").value) || 80,
+  };
+}
+function getStateOrManual(){
+  if(state && !manualMode) return state;
+  return {
+    trend: ($("mTrend").value||"RANGE").toUpperCase(),
+    quality: parseInt($("mQuality").value)||0,
+    delta: ($("mDelta").value||"BUY").toUpperCase(),
+    upper: parseFloat($("mUpper").value)||0,
+    lower: parseFloat($("mLower").value)||0,
+    close: parseFloat($("mClose").value)||0,
+    poc_up: 0, poc_dn: 0,
+  };
+}
+function getSpot(){
+  if(quote && quote.data && Array.isArray(quote.data)){
+    for(const it of quote.data){ if(String(it.symboltoken||it.token||"")==="26000") return parseFloat(it.ltp)||0; }
+  }
+  return manualMode ? (parseFloat($("mSpot").value)||0) : 0;
+}
+function computeStrike(){
+  const s = getStateOrManual();
+  const inputs = getInputs();
+  const spot = getSpot();
+  const trend = s.trend||"RANGE";
+  const close = s.close||0;
+  const upper = s.upper||0;
+  const lower = s.lower||0;
+  const premium = inputs.premium||0;
+  const strike = inputs.strike||0;
+  const lotSize = inputs.lotSize||25;
+  const slPct = inputs.slPct||30;
+  const t1Pct = inputs.t1Pct||40;
+  const t2Pct = inputs.t2Pct||80;
+
+  let instrument = "NO TRADE";
+  if(trend==="UP") instrument="CE";
+  else if(trend==="DOWN") instrument="PE";
+
+  const entry = premium;
+  const slPrice = entry*(1 - slPct/100);
+  const t1Price = entry*(1 + t1Pct/100);
+  const t2Price = entry*(1 + t2Pct/100);
+  const risk = entry - slPrice;
+  const reward = t1Price - entry;
+  const rr = risk>0 ? reward/risk : 0;
+  const maxLoss = risk*lotSize;
+
+  const warnings = [];
+  const q = s.quality||0;
+  if(q<60) warnings.push({cls:"warn", t:"Quality kam hai ("+q+") — setup weak."});
+  const delta = s.delta||"BUY";
+  if((trend==="UP"&&delta==="SELL")||(trend==="DOWN"&&delta==="BUY")) warnings.push({cls:"warn", t:"Trend aur Delta diverge hain — caution."});
+  if(upper>lower){
+    const band = upper-lower;
+    const top30 = lower + 0.7*band;
+    const bottom30 = upper - 0.7*band;
+    if(instrument==="CE" && close>top30) warnings.push({cls:"warn", t:"Price channel ke top 30% mein hai (CE) — risky."});
+    if(instrument==="PE" && close<bottom30) warnings.push({cls:"warn", t:"Price channel ke bottom 30% mein hai (PE) — risky."});
+  }
+  if(rr<1.5) warnings.push({cls:"warn", t:"Reward:Risk "+rr.toFixed(2)+" hai — 1.5 se neeche."});
+  if(spot>0 && strike>0){
+    const spct = Math.abs(strike-spot)/spot*100;
+    if(spct>1.5) warnings.push({cls:"warn", t:"Strike spot se "+spct.toFixed(1)+"% door hai (1.5% se zyada)."});
+  }
+  if(slPct>50) warnings.push({cls:"warn", t:"SL par premium loss 50% se upar hai."});
+
+  const v = $("verdictView");
+  setText(v, instrument);
+  v.className = "big badge " + (instrument==="CE"?"up": instrument==="PE"?"down":"notrade");
+  setText($("resEntry"), num(entry));
+  setText($("resSl"), num(slPrice));
+  setText($("resT1"), num(t1Price));
+  setText($("resT2"), num(t2Price));
+  setText($("resRr"), rr.toFixed(2));
+  setText($("resLoss"), "₹ "+num(maxLoss));
+
+  const wl = $("warningsList"); wl.innerHTML = "";
+  if(warnings.length===0){ const li=document.createElement("li"); li.className="ok"; li.textContent="Koi warning nahi — setup thik lagta hai."; wl.appendChild(li); }
+  else{ warnings.forEach(w=>{ const li=document.createElement("li"); li.className=w.cls; li.textContent=w.t; wl.appendChild(li); }); }
+}
+
+function logTrade(){
+  const s = getStateOrManual();
+  const inputs = getInputs();
+  const spot = getSpot();
+  const rec = {
+    time: new Date().toISOString(), trend: s.trend, quality: s.quality, delta: s.delta,
+    instrument: (s.trend==="UP"?"CE": s.trend==="DOWN"?"PE":"NO TRADE"),
+    strike: inputs.strike, premium: inputs.premium, spot: spot,
+    slPct: inputs.slPct, t1Pct: inputs.t1Pct,
+  };
+  let log = [];
+  try{ log = JSON.parse(localStorage.getItem("nnd_log")||"[]"); }catch(e){}
+  if(!Array.isArray(log)) log = [];
+  log.unshift(rec);
+  log = log.slice(0, 100);
+  localStorage.setItem("nnd_log", JSON.stringify(log));
+  renderLog();
+}
+function addRow(parent, label, value){
+  const row = document.createElement("div"); row.className = "row";
+  const l = document.createElement("span"); l.className = "label"; l.textContent = label;
+  const v = document.createElement("span"); v.className = "val"; v.textContent = value;
+  row.appendChild(l); row.appendChild(v); parent.appendChild(row);
+}
+function renderLog(){
+  const cont = $("tradeLogContainer"); const empty = $("tradeLogEmpty");
+  cont.innerHTML = "";
+  let log = [];
+  try{ log = JSON.parse(localStorage.getItem("nnd_log")||"[]"); }catch(e){}
+  if(!Array.isArray(log) || log.length===0){ empty.style.display="block"; cont.style.display="none"; return; }
+  empty.style.display="none"; cont.style.display="block";
+  log.forEach(r=>{
+    const div=document.createElement("div"); div.className="card";
+    addRow(div, hhmmss(r.time), r.instrument);
+    addRow(div, "Strike", num(r.strike));
+    addRow(div, "Premium", "₹ "+num(r.premium));
+    addRow(div, "Spot", num(r.spot));
+    addRow(div, "Trend/Q/D", r.trend+" / "+r.quality+" / "+r.delta);
+    cont.appendChild(div);
+  });
+}
+
+// ---------- Notifications ----------
+function toggleNotifications(){
+  if(!("Notification" in window)){ alert("Browser notifications supported nahi."); return; }
+  if(notifEnabled){ notifEnabled=false; setText($("notifBtn"), "Notifications Off"); return; }
+  Notification.requestPermission().then(perm=>{
+    if(perm==="granted"){ notifEnabled=true; setText($("notifBtn"), "Notifications On"); }
+    else{ setText($("notifBtn"), "Blocked"); }
+  });
+}
+function checkNewSetup(s){
+  if(!notifEnabled) return;
+  const key = (s.trend||"")+"|"+(s.quality||0)+"|"+(s.close||0);
+  if(lastSetupKey && key!==lastSetupKey && s.trend!=="RANGE" && (s.quality||0)>=60){
+    new Notification("Nifty Night Desk", {body: "Naya setup: "+s.trend+" Quality "+(s.quality||0)});
+  }
+  lastSetupKey = key;
+}
+
+// ---------- Notes ----------
+function saveNotes(){
+  localStorage.setItem("nnd_notes", $("notesText").value);
+  setText($("notesSaved"), "Save hua: "+hhmmss(new Date().toISOString()));
+}
+function loadNotes(){ $("notesText").value = localStorage.getItem("nnd_notes")||""; }
+
+// ---------- Tabs ----------
+function switchTab(id){
+  document.querySelectorAll(".tab").forEach(el=>el.classList.remove("active"));
+  document.querySelectorAll(".tab-panel").forEach(el=>el.classList.remove("active"));
+  const cap = id.charAt(0).toUpperCase()+id.slice(1);
+  $("tab"+cap).classList.add("active");
+  $("panel"+cap).classList.add("active");
+  if(id==="log") renderLog();
+  if(id==="notes") loadNotes();
+}
+
+// ---------- Init ----------
+window.addEventListener("DOMContentLoaded", ()=>{
+  loadNotes();
+  startPoll();
+  setInterval(renderLog, 30000);
+});
+</script>
+</body>
+</html>
